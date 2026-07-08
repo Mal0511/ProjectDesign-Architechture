@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block content %}
+<div class="empty-state">
+    <h1>Access denied</h1>
+    <p>Your account role does not have permission to open this page.</p>
+    <a class="btn btn-primary" href="{% url 'dashboard:index' %}">Back to Dashboard</a>
+</div>
+{% endblock %}
+{% block auth_content %}
+<div class="login-panel text-center">
+    <h1>Access denied</h1>
+    <p class="text-secondary mt-3">Sign in with an account that has permission to open this page.</p>
+    <a class="btn btn-primary w-100 mt-2" href="{% url 'accounts:login' %}">Login</a>
+</div>
+{% endblock %}

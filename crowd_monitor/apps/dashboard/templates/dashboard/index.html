@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Dashboard</h1>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="metric-box">
+            <span>Total Detections Today</span>
+            <strong id="total-detections">{{ detections_today }}</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-box">
+            <span>Active Cameras</span>
+            <strong id="active-cameras">{{ active_cameras }}</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-box">
+            <span>Alerts Today</span>
+            <strong id="alerts-today">{{ alerts_today }}</strong>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="surface chart-surface">
+            <h2 class="section-title">Hourly Average People Count</h2>
+            <canvas id="peopleChart"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="surface chart-surface">
+            <h2 class="section-title">Density Distribution</h2>
+            <canvas id="densityChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="surface">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Latest Detection Logs</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'detection:logs' %}">Open Logs</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Source</th>
+                <th>Camera</th>
+                <th>Count</th>
+                <th>Density</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for log in latest_logs %}
+            <tr>
+                <td>{{ log.timestamp|date:"Y-m-d H:i" }}</td>
+                <td>{{ log.source_type }}</td>
+                <td>{% if log.camera %}{{ log.camera.name }}{% else %}Uploaded{% endif %}</td>
+                <td>{{ log.people_count }}</td>
+                <td>
+                    {% if log.density_level == "HIGH" %}
+                    <span class="badge text-bg-danger">HIGH</span>
+                    {% elif log.density_level == "MEDIUM" %}
+                    <span class="badge text-bg-warning">MEDIUM</span>
+                    {% else %}
+                    <span class="badge text-bg-success">LOW</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary">No detections recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.dashboardStatsUrl = "{% url 'dashboard:api_stats' %}";
+</script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

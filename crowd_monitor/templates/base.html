@@ -1,0 +1,110 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Crowd Monitor{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/custom.css' %}" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">Crowd Monitor</div>
+        {% with role=user.userprofile.role %}
+        <nav class="nav flex-column gap-1">
+            <a class="nav-link" href="{% url 'dashboard:index' %}">Dashboard</a>
+            {% if role == "ADMIN" or role == "OPERATOR" %}
+            <a class="nav-link" href="{% url 'detection:image' %}">Image Detection</a>
+            <a class="nav-link" href="{% url 'detection:video' %}">Video Detection</a>
+            <a class="nav-link" href="{% url 'detection:realtime' %}">Realtime</a>
+            {% endif %}
+            <a class="nav-link" href="{% url 'detection:logs' %}">Detection Logs</a>
+            <a class="nav-link" href="{% url 'reports:index' %}">Reports</a>
+            {% if role == "ADMIN" %}
+            <a class="nav-link" href="{% url 'cameras:list' %}">Cameras</a>
+            <a class="nav-link" href="{% url 'alerts:config' %}">Alert Config</a>
+            <a class="nav-link" href="{% url 'accounts:manage_users' %}">Users</a>
+            {% endif %}
+        </nav>
+        {% endwith %}
+    </aside>
+    <main class="content">
+        <header class="topbar">
+            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav">Menu</button>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <span class="text-secondary">{{ user.username }}</span>
+                <span class="badge text-bg-dark">{{ user.userprofile.role }}</span>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'accounts:logout' %}">Logout</a>
+            </div>
+        </header>
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileNav">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title">Crowd Monitor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                {% with role=user.userprofile.role %}
+                <nav class="nav flex-column gap-1">
+                    <a class="nav-link" href="{% url 'dashboard:index' %}">Dashboard</a>
+                    {% if role == "ADMIN" or role == "OPERATOR" %}
+                    <a class="nav-link" href="{% url 'detection:image' %}">Image Detection</a>
+                    <a class="nav-link" href="{% url 'detection:video' %}">Video Detection</a>
+                    <a class="nav-link" href="{% url 'detection:realtime' %}">Realtime</a>
+                    {% endif %}
+                    <a class="nav-link" href="{% url 'detection:logs' %}">Detection Logs</a>
+                    <a class="nav-link" href="{% url 'reports:index' %}">Reports</a>
+                    {% if role == "ADMIN" %}
+                    <a class="nav-link" href="{% url 'cameras:list' %}">Cameras</a>
+                    <a class="nav-link" href="{% url 'alerts:config' %}">Alert Config</a>
+                    <a class="nav-link" href="{% url 'accounts:manage_users' %}">Users</a>
+                    {% endif %}
+                </nav>
+                {% endwith %}
+            </div>
+        </div>
+        <section class="page-wrap">
+            {% if messages %}
+            <div id="message-area" class="mb-3">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </section>
+    </main>
+</div>
+{% else %}
+<main class="auth-shell">
+    {% if messages %}
+    <div class="auth-messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% block auth_content %}{% endblock %}
+</main>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+setTimeout(() => {
+    document.querySelectorAll(".alert").forEach((item) => {
+        const alert = bootstrap.Alert.getOrCreateInstance(item);
+        alert.close();
+    });
+}, 4000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

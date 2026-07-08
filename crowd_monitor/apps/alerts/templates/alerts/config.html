@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Alert Config{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Alert Config</h1>
+<div class="surface form-surface">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.low_threshold.id_for_label }}">Low Threshold</label>
+                {{ form.low_threshold }}
+                {% for error in form.low_threshold.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.medium_threshold.id_for_label }}">Medium Threshold</label>
+                {{ form.medium_threshold }}
+                {% for error in form.medium_threshold.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.high_threshold.id_for_label }}">High Threshold</label>
+                {{ form.high_threshold }}
+                {% for error in form.high_threshold.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="{{ form.alert_email.id_for_label }}">Alert Email</label>
+                {{ form.alert_email }}
+                {% for error in form.alert_email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ form.alert_cooldown_sec.id_for_label }}">Cooldown Seconds</label>
+                {{ form.alert_cooldown_sec }}
+                {% for error in form.alert_cooldown_sec.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="text-secondary small">
+                Last updated {{ config.updated_at|date:"Y-m-d H:i" }}
+                {% if config.updated_by %}by {{ config.updated_by.username }}{% endif %}
+            </div>
+            <button class="btn btn-primary" type="submit">Save Config</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

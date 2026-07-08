@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Image Detection{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Image Detection</h1>
+<form method="post" enctype="multipart/form-data" class="surface form-surface mb-4">
+    {% csrf_token %}
+    <label class="form-label" for="{{ form.image.id_for_label }}">Upload Image</label>
+    {{ form.image }}
+    {% for error in form.image.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    <button class="btn btn-primary mt-3" type="submit">Run Detection</button>
+</form>
+
+{% if result %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="surface">
+            <h2 class="section-title">Original</h2>
+            <img class="result-image" src="{{ original_url }}" alt="Original uploaded image">
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="surface">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="section-title mb-0">Annotated</h2>
+                {% if result.density_level == "HIGH" %}
+                <span class="badge text-bg-danger">HIGH</span>
+                {% elif result.density_level == "MEDIUM" %}
+                <span class="badge text-bg-warning">MEDIUM</span>
+                {% else %}
+                <span class="badge text-bg-success">LOW</span>
+                {% endif %}
+            </div>
+            <img class="result-image" src="{{ annotated_url }}" alt="Annotated detection image">
+            <div class="metric-inline mt-3">
+                <span>People Count</span>
+                <strong>{{ result.people_count }}</strong>
+            </div>
+            <a class="btn btn-outline-primary mt-3" href="{% url 'detection:log_detail' detection_log.id %}">View Log</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

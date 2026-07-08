@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Cameras{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <h1 class="page-title">Cameras</h1>
+    <a class="btn btn-primary" href="{% url 'cameras:create' %}">Create Camera</a>
+</div>
+<div class="table-responsive surface">
+    <table class="table align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Location</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for camera in cameras %}
+        <tr>
+            <td>{{ camera.name }}</td>
+            <td>{{ camera.location }}</td>
+            <td>{{ camera.source_type }}</td>
+            <td>
+                {% if camera.status == "ONLINE" %}
+                <span class="badge text-bg-success">{{ camera.status }}</span>
+                {% elif camera.status == "ERROR" %}
+                <span class="badge text-bg-danger">{{ camera.status }}</span>
+                {% else %}
+                <span class="badge text-bg-secondary">{{ camera.status }}</span>
+                {% endif %}
+            </td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-success test-camera" data-url="{% url 'cameras:test' camera.id %}">Test</button>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'cameras:edit' camera.id %}">Edit</a>
+                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCamera{{ camera.id }}">Delete</button>
+            </td>
+        </tr>
+        <div class="modal fade" id="deleteCamera{{ camera.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Delete {{ camera.name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">This camera will be permanently removed.</div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <form method="post" action="{% url 'cameras:delete' camera.id %}">
+                            {% csrf_token %}
+                            <button class="btn btn-danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-secondary">No cameras configured.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".test-camera").forEach((button) => {
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        const original = button.textContent;
+        button.textContent = "Testing";
+        try {
+            const response = await fetch(button.dataset.url);
+            const data = await response.json();
+            alert(`${data.status}: ${data.message}`);
+            window.location.reload();
+        } finally {
+            button.disabled = false;
+            button.textContent = original;
+        }
+    });
+});
+</script>
+{% endblock %}

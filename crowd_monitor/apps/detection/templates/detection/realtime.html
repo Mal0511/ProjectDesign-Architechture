@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Realtime Detection{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Realtime Detection</h1>
+<div class="surface mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-6">
+            <label class="form-label" for="camera-select">Camera</label>
+            <select class="form-select" id="camera-select">
+                {% for camera in cameras %}
+                <option value="{{ camera.id }}">{{ camera.name }} - {{ camera.location }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-lg-6 d-flex gap-2">
+            <button class="btn btn-primary" id="start-stream" type="button">Start</button>
+            <button class="btn btn-outline-danger" id="stop-stream" type="button">Stop</button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="surface" id="stream-container">
+            <img id="stream-image" class="stream-image d-none" alt="Realtime annotated stream">
+            <div id="stream-idle" class="empty-state compact">Select a camera and start the stream.</div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="surface">
+            <h2 class="section-title">Live Stats</h2>
+            <div class="metric-box mb-3">
+                <span>People Count</span>
+                <strong id="live-count">0</strong>
+            </div>
+            <div class="metric-box mb-3">
+                <span>Density</span>
+                <strong id="live-density">LOW</strong>
+            </div>
+            <div class="text-secondary" id="live-message">Idle</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const csrfToken = "{{ csrf_token }}";
+const select = document.getElementById("camera-select");
+const streamImage = document.getElementById("stream-image");
+const streamIdle = document.getElementById("stream-idle");
+const liveCount = document.getElementById("live-count");
+const liveDensity = document.getElementById("live-density");
+const liveMessage = document.getElementById("live-message");
+let statsTimer = null;
+
+function urlFor(pattern, cameraId) {
+    return pattern.replace("0", cameraId);
+}
+
+async function postJson(url) {
+    return fetch(url, {method: "POST", headers: {"X-CSRFToken": csrfToken}});
+}
+
+document.getElementById("start-stream").addEventListener("click", async () => {
+    const cameraId = select.value;
+    if (!cameraId) return;
+    await postJson(urlFor("{% url 'detection:realtime_start' 0 %}", cameraId));
+    streamImage.src = urlFor("{% url 'detection:stream' 0 %}", cameraId) + `?t=${Date.now()}`;
+    streamImage.classList.remove("d-none");
+    streamIdle.classList.add("d-none");
+    clearInterval(statsTimer);
+    statsTimer = setInterval(() => refreshStats(cameraId), 2000);
+    refreshStats(cameraId);
+});
+
+document.getElementById("stop-stream").addEventListener("click", async () => {
+    const cameraId = select.value;
+    if (!cameraId) return;
+    await postJson(urlFor("{% url 'detection:realtime_stop' 0 %}", cameraId));
+    clearInterval(statsTimer);
+    streamImage.removeAttribute("src");
+    streamImage.classList.add("d-none");
+    streamIdle.classList.remove("d-none");
+    liveMessage.textContent = "Stopped";
+});
+
+async function refreshStats(cameraId) {
+    const response = await fetch(urlFor("{% url 'detection:realtime_stats' 0 %}", cameraId));
+    const data = await response.json();
+    liveCount.textContent = data.people_count || 0;
+    liveDensity.textContent = data.density_level || "LOW";
+    liveMessage.textContent = data.message || "Running";
+}
+</script>
+{% endblock %}

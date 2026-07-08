@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Detection Logs{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Detection Logs</h1>
+<form method="get" class="surface mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Start Date</label>
+            <input class="form-control" type="date" name="start_date" value="{{ request.GET.start_date }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">End Date</label>
+            <input class="form-control" type="date" name="end_date" value="{{ request.GET.end_date }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Density</label>
+            <select class="form-select" name="density">
+                <option value="">All</option>
+                {% for value,label in density_choices %}
+                <option value="{{ value }}" {% if request.GET.density == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Source</label>
+            <select class="form-select" name="source_type">
+                <option value="">All</option>
+                {% for value,label in source_choices %}
+                <option value="{{ value }}" {% if request.GET.source_type == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" type="submit">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="table-responsive surface">
+    <table class="table align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Timestamp</th>
+            <th>Source</th>
+            <th>Camera</th>
+            <th>People Count</th>
+            <th>Density</th>
+            <th class="text-end">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for log in page_obj.object_list %}
+        <tr>
+            <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+            <td>{{ log.source_type }}</td>
+            <td>{% if log.camera %}{{ log.camera.name }}{% else %}Uploaded{% endif %}</td>
+            <td>{{ log.people_count }}</td>
+            <td>
+                {% if log.density_level == "HIGH" %}
+                <span class="badge text-bg-danger">HIGH</span>
+                {% elif log.density_level == "MEDIUM" %}
+                <span class="badge text-bg-warning">MEDIUM</span>
+                {% else %}
+                <span class="badge text-bg-success">LOW</span>
+                {% endif %}
+            </td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'detection:log_detail' log.id %}">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary">No detection logs found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ query_string }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ query_string }}">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

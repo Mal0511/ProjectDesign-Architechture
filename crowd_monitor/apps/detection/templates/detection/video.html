@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Video Detection{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4">Video Detection</h1>
+<form method="post" enctype="multipart/form-data" class="surface form-surface mb-4">
+    {% csrf_token %}
+    <label class="form-label" for="{{ form.video.id_for_label }}">Upload Video</label>
+    {{ form.video }}
+    {% for error in form.video.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    <button class="btn btn-primary mt-3" type="submit">Process Video</button>
+</form>
+
+<div id="video-task" data-task-id="{{ task_id|default:'' }}" class="{% if not task_id %}d-none{% endif %}">
+    <div class="surface">
+        <div class="d-flex align-items-center gap-3">
+            <div class="spinner-border text-primary" id="video-spinner" role="status"></div>
+            <div>
+                <h2 class="section-title mb-1" id="video-status">Processing...</h2>
+                <div class="progress">
+                    <div class="progress-bar" id="video-progress" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+        <div id="video-result" class="mt-4"></div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const videoTask = document.getElementById("video-task");
+const taskId = videoTask?.dataset.taskId;
+if (taskId) {
+    const statusUrl = "{% url 'detection:video_status' 'TASK_ID' %}".replace("TASK_ID", taskId);
+    const progress = document.getElementById("video-progress");
+    const status = document.getElementById("video-status");
+    const result = document.getElementById("video-result");
+    const spinner = document.getElementById("video-spinner");
+    const timer = setInterval(async () => {
+        const response = await fetch(statusUrl);
+        const data = await response.json();
+        progress.style.width = `${data.progress || 0}%`;
+        status.textContent = data.message || data.state;
+        if (data.state === "DONE") {
+            clearInterval(timer);
+            spinner.classList.add("d-none");
+            const stats = data.result;
+            result.innerHTML = `
+                <video class="result-image" controls src="${stats.annotated_video_url}"></video>
+                <div class="row g-3 mt-3">
+                    <div class="col-md-3"><div class="metric-box"><span>Total Frames</span><strong>${stats.total_frames}</strong></div></div>
+                    <div class="col-md-3"><div class="metric-box"><span>Avg Count</span><strong>${stats.avg_count}</strong></div></div>
+                    <div class="col-md-3"><div class="metric-box"><span>Peak Count</span><strong>${stats.peak_count}</strong></div></div>
+                    <div class="col-md-3"><div class="metric-box"><span>Duration</span><strong>${stats.duration}s</strong></div></div>
+                </div>
+                <a class="btn btn-outline-primary mt-3" href="${stats.log_url}">View Log</a>
+            `;
+        }
+        if (data.state === "FAILED") {
+            clearInterval(timer);
+            spinner.classList.add("d-none");
+            result.innerHTML = `<div class="alert alert-danger mb-0">${data.error}</div>`;
+        }
+    }, 2000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Detection Detail{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <h1 class="page-title">Detection Detail</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'detection:logs' %}">Back</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="surface">
+            <dl class="detail-list">
+                <dt>Timestamp</dt><dd>{{ detection_log.timestamp|date:"Y-m-d H:i:s" }}</dd>
+                <dt>Source Type</dt><dd>{{ detection_log.source_type }}</dd>
+                <dt>Camera</dt><dd>{% if detection_log.camera %}{{ detection_log.camera.name }}{% else %}Uploaded{% endif %}</dd>
+                <dt>People Count</dt><dd>{{ detection_log.people_count }}</dd>
+                <dt>Density</dt><dd>{{ detection_log.density_level }}</dd>
+                <dt>Processed By</dt><dd>{% if detection_log.processed_by %}{{ detection_log.processed_by.username }}{% else %}System{% endif %}</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="surface">
+            {% if frame_url %}
+                {% if detection_log.source_type == "VIDEO" %}
+                <video class="result-image" controls src="{{ frame_url }}"></video>
+                {% else %}
+                <img class="result-image" src="{{ frame_url }}" alt="Annotated frame">
+                {% endif %}
+            {% else %}
+            <div class="empty-state compact">No annotated media stored for this log.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
