@@ -7,3 +7,7 @@ media/uploads/*
 !media/uploads/.gitkeep
 .venv/
 venv/
+.mysql-data/
+mysql-local.err
+mysql-local.out
+runserver.*.log
