@@ -124,6 +124,28 @@ body {
     font-size: 1.4rem;
 }
 
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.action-link {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--ink);
+    background: #f8fafc;
+    font-weight: 600;
+}
+
+.action-link:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
 .chart-surface {
     min-height: 340px;
 }
@@ -131,6 +153,11 @@ body {
 .chart-surface canvas {
     width: 100% !important;
     height: 270px !important;
+}
+
+.chart-status {
+    min-height: 18px;
+    margin-top: 8px;
 }
 
 .result-image,

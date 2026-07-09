@@ -1,8 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Count
-from django.db.models.functions import TruncHour
+from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -39,16 +38,17 @@ def api_stats(request):
     current_hour = timezone.localtime(now).replace(minute=0, second=0, microsecond=0)
     hour_slots = [current_hour - timedelta(hours=offset) for offset in range(23, -1, -1)]
 
-    hourly_rows = (
-        DetectionLog.objects.filter(timestamp__gte=since)
-        .annotate(hour=TruncHour("timestamp"))
-        .values("hour")
-        .annotate(avg_count=Avg("people_count"))
-        .order_by("hour")
-    )
+    hourly_totals = {}
+    for timestamp, people_count in DetectionLog.objects.filter(timestamp__gte=since).values_list("timestamp", "people_count"):
+        if timestamp is None:
+            continue
+        hour = timezone.localtime(timestamp).replace(minute=0, second=0, microsecond=0)
+        total, count = hourly_totals.get(hour, (0, 0))
+        hourly_totals[hour] = (total + people_count, count + 1)
     hourly_lookup = {
-        timezone.localtime(row["hour"]).replace(minute=0, second=0, microsecond=0): round(row["avg_count"] or 0, 2)
-        for row in hourly_rows
+        hour: round(total / count, 2)
+        for hour, (total, count) in hourly_totals.items()
+        if count
     }
 
     density_rows = (

@@ -1,10 +1,10 @@
 import csv
+from collections import Counter
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
-from django.db.models.functions import TruncDate
 from django.http import StreamingHttpResponse
 from django.shortcuts import render
+from django.utils import timezone
 
 from apps.accounts.decorators import role_required
 from apps.accounts.models import UserProfile
@@ -19,12 +19,11 @@ ALL_ROLES = (UserProfile.ROLE_ADMIN, UserProfile.ROLE_OPERATOR, UserProfile.ROLE
 @role_required(*ALL_ROLES)
 def index(request):
     logs = _filtered_logs(request)
-    daily_rows = (
-        logs.annotate(day=TruncDate("timestamp"))
-        .values("day")
-        .annotate(total=Count("id"))
-        .order_by("day")
-    )
+    daily_counter = Counter()
+    for timestamp in logs.values_list("timestamp", flat=True):
+        if timestamp is not None:
+            daily_counter[timezone.localtime(timestamp).date()] += 1
+    daily_rows = sorted(daily_counter.items())
     summary = {
         "total_logs": logs.count(),
         "low": logs.filter(density_level=DetectionLog.DENSITY_LOW).count(),
@@ -37,8 +36,8 @@ def index(request):
         {
             "logs": logs.select_related("camera")[:50],
             "summary": summary,
-            "daily_labels": [row["day"].strftime("%Y-%m-%d") for row in daily_rows],
-            "daily_counts": [row["total"] for row in daily_rows],
+            "daily_labels": [day.strftime("%Y-%m-%d") for day, _ in daily_rows],
+            "daily_counts": [total for _, total in daily_rows],
             "cameras": Camera.objects.all(),
             "density_choices": DetectionLog.DENSITY_CHOICES,
         },
@@ -79,10 +78,16 @@ def _csv_rows(rows):
     writer = csv.writer(Echo())
     yield writer.writerow(["Date", "Camera", "Source Type", "People Count", "Density Level", "Timestamp"])
     for log in rows:
-        local_timestamp = log.timestamp.strftime("%Y-%m-%d %H:%M:%S")
+        if log.timestamp is None:
+            local_date = ""
+            local_timestamp = ""
+        else:
+            local_value = timezone.localtime(log.timestamp)
+            local_date = local_value.date().isoformat()
+            local_timestamp = local_value.strftime("%Y-%m-%d %H:%M:%S")
         yield writer.writerow(
             [
-                log.timestamp.date().isoformat(),
+                local_date,
                 log.camera.name if log.camera else "",
                 log.source_type,
                 log.people_count,

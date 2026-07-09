@@ -24,17 +24,40 @@
     </div>
 </div>
 
+<div class="surface mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Related Actions</h2>
+        <span class="badge text-bg-light">{{ user.userprofile.role }}</span>
+    </div>
+    <div class="action-grid">
+        {% if user.userprofile.role == "ADMIN" or user.userprofile.role == "OPERATOR" %}
+        <a class="action-link" href="{% url 'detection:image' %}">Detect From Image</a>
+        <a class="action-link" href="{% url 'detection:video' %}">Detect From Video</a>
+        <a class="action-link" href="{% url 'detection:realtime' %}">Realtime Detection</a>
+        {% endif %}
+        <a class="action-link" href="{% url 'detection:logs' %}">Detection History</a>
+        <a class="action-link" href="{% url 'reports:index' %}">Reports</a>
+        {% if user.userprofile.role == "ADMIN" %}
+        <a class="action-link" href="{% url 'cameras:list' %}">Camera Management</a>
+        <a class="action-link" href="{% url 'alerts:config' %}">Alert Thresholds</a>
+        <a class="action-link" href="{% url 'accounts:manage_users' %}">Role Management</a>
+        {% endif %}
+    </div>
+</div>
+
 <div class="row g-4 mb-4">
     <div class="col-xl-8">
         <div class="surface chart-surface">
             <h2 class="section-title">Hourly Average People Count</h2>
             <canvas id="peopleChart"></canvas>
+            <div class="chart-status text-secondary small" id="peopleChartStatus"></div>
         </div>
     </div>
     <div class="col-xl-4">
         <div class="surface chart-surface">
             <h2 class="section-title">Density Distribution</h2>
             <canvas id="densityChart"></canvas>
+            <div class="chart-status text-secondary small" id="densityChartStatus"></div>
         </div>
     </div>
 </div>

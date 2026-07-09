@@ -50,6 +50,7 @@
 <div class="surface chart-surface mb-4">
     <h2 class="section-title">Daily Detection Count</h2>
     <canvas id="reportChart"></canvas>
+    <div class="chart-status text-secondary small" id="reportChartStatus"></div>
 </div>
 
 <div class="table-responsive surface">
@@ -87,23 +88,64 @@
 <script>
 const labels = JSON.parse(document.getElementById("daily-labels").textContent);
 const counts = JSON.parse(document.getElementById("daily-counts").textContent);
-new Chart(document.getElementById("reportChart"), {
-    type: "bar",
-    data: {
-        labels,
-        datasets: [{
-            label: "Detections",
-            data: counts,
-            backgroundColor: "#2563eb",
-            borderRadius: 4
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {y: {beginAtZero: true, ticks: {precision: 0}}},
-        plugins: {legend: {display: false}}
+const reportCanvas = document.getElementById("reportChart");
+if (window.Chart) {
+    new Chart(reportCanvas, {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [{
+                label: "Detections",
+                data: counts,
+                backgroundColor: "#2563eb",
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {y: {beginAtZero: true, ticks: {precision: 0}}},
+            plugins: {legend: {display: false}}
+        }
+    });
+} else {
+    document.getElementById("reportChartStatus").textContent = "Chart.js is unavailable, using built-in chart rendering.";
+    drawFallbackBars(reportCanvas, labels, counts);
+}
+
+function drawFallbackBars(canvas, chartLabels, values) {
+    const context = canvas.getContext("2d");
+    const width = canvas.clientWidth || 720;
+    const height = 270;
+    canvas.width = width;
+    canvas.height = height;
+    context.clearRect(0, 0, width, height);
+    const maxValue = Math.max(...values, 1);
+    const left = 42;
+    const bottom = height - 36;
+    const usableWidth = width - left - 16;
+    const usableHeight = height - 56;
+    context.strokeStyle = "#d7dde8";
+    context.beginPath();
+    context.moveTo(left, 16);
+    context.lineTo(left, bottom);
+    context.lineTo(width - 12, bottom);
+    context.stroke();
+    const barWidth = Math.max(12, usableWidth / Math.max(values.length, 1) - 8);
+    values.forEach((value, index) => {
+        const x = left + index * (usableWidth / Math.max(values.length, 1)) + 4;
+        const barHeight = (value / maxValue) * usableHeight;
+        context.fillStyle = "#2563eb";
+        context.fillRect(x, bottom - barHeight, barWidth, barHeight);
+        context.fillStyle = "#6b7280";
+        context.font = "11px system-ui";
+        context.fillText(chartLabels[index] || "", x, height - 12);
+    });
+    if (!values.length) {
+        context.fillStyle = "#6b7280";
+        context.font = "14px system-ui";
+        context.fillText("No report data yet", left + 16, 80);
     }
-});
+}
 </script>
 {% endblock %}

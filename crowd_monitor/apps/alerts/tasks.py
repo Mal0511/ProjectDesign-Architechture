@@ -30,7 +30,7 @@ def send_crowd_alert(detection_log_id):
 
     source_name = detection_log.camera.name if detection_log.camera else detection_log.source_type.lower()
     location = detection_log.camera.location if detection_log.camera else "Uploaded source"
-    log_url = reverse("detection:log_detail", args=[detection_log.id])
+    log_url = f"{settings.APP_BASE_URL.rstrip('/')}{reverse('detection:log_detail', args=[detection_log.id])}"
     timestamp = timezone.localtime(detection_log.timestamp).strftime("%Y-%m-%d %H:%M:%S")
     subject = f"[ALERT] High Crowd Density Detected - {source_name} - {timestamp}"
     body = "\n".join(
