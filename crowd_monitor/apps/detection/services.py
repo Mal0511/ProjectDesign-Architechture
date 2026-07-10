@@ -134,6 +134,7 @@ def generate_frames(camera_id, user_id=None):
     camera = Camera.objects.get(pk=camera_id)
     start_stream(camera_id)
     cap = cv2.VideoCapture(_camera_source(camera))
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     if not cap.isOpened():
         camera.status = Camera.STATUS_ERROR
         camera.save(update_fields=["status", "updated_at"])

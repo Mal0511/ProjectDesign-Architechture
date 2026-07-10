@@ -1,8 +1,11 @@
 Django==4.2.13
 mysqlclient==2.2.4
 ultralytics==8.2.0
-opencv-python==4.9.0.80
+torch==2.4.1
+torchvision==0.19.1
+opencv-python-headless==4.9.0.80
 numpy==1.26.4
 Pillow==10.3.0
 django-environ==0.11.2
 pandas==2.2.2
+gunicorn==22.0.0
