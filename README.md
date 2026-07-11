@@ -1,279 +1,136 @@
 # AI-Powered Smart Crowd Monitoring and Emergency Alert System
 
-Du an giam sat dam dong thong minh bang Django, YOLOv8, OpenCV va MySQL. He thong ho tro dang nhap theo vai tro, quan ly camera, nhan dien nguoi tu anh/video/realtime, dashboard thong ke, log phat hien, canh bao email va xuat bao cao CSV.
+Dự án giám sát đám đông thông minh bằng Django, YOLOv8, OpenCV và MySQL. Hệ thống hỗ trợ đăng nhập theo vai trò, quản lý camera, nhận diện người từ ảnh/video/realtime, dashboard thống kê, log phát hiện, cảnh báo email và xuất báo cáo CSV.
 
-## 1. Cong nghe su dung
-
-- Python 3.10+ khuyen nghi 3.10 den 3.12
+## 1. Công nghệ sử dụng
+- Python 3.12 (Khuyên dùng)
 - Django 4.2
 - MySQL qua `mysqlclient`
 - YOLOv8 `ultralytics`
 - OpenCV
-- Bootstrap 5
-- Chart.js
+- Bootstrap 5 & Chart.js
+- **Docker & Docker Compose (Hỗ trợ triển khai nhanh)**
 
-Luu y: Neu dung Windows, nen dung Python 3.10/3.11/3.12. Python 3.13 co the khong phu hop voi mot so dependency duoc pin trong `requirements.txt`.
+---
 
-## 2. Cau truc thu muc
-
-```text
-ProjectDesign-Architechture/
-|-- README.md
-`-- crowd_monitor/
-    |-- manage.py
-    |-- requirements.txt
-    |-- .env.example
-    |-- crowd_monitor/
-    |-- apps/
-    |-- templates/
-    |-- static/
-    `-- media/uploads/
-```
-
-Tat ca lenh Django ben duoi chay trong thu muc:
-
-```powershell
-cd crowd_monitor
-```
-
-## 3. Chuan bi moi truong
-
-Clone repo:
-
+## 2. Chuẩn bị mã nguồn
+Clone repo về máy:
 ```powershell
 git clone https://github.com/Mal0511/ProjectDesign-Architechture.git
 cd ProjectDesign-Architechture\crowd_monitor
 ```
 
-Tao virtual environment:
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\activate
-```
-
-Neu may khong co Python 3.12, dung Python 3.10 hoac 3.11:
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\activate
-```
-
-Cai thu vien:
-
-```powershell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## 4. Cau hinh MySQL
-
-Tao database trong MySQL:
-
-```sql
-CREATE DATABASE crowd_monitor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Co the tao user rieng cho project:
-
-```sql
-CREATE USER 'crowd_user'@'localhost' IDENTIFIED BY 'Crowd@1234Local';
-GRANT ALL PRIVILEGES ON crowd_monitor.* TO 'crowd_user'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-Copy file cau hinh:
-
+Tạo file cấu hình môi trường `.env` từ file mẫu:
 ```powershell
 copy .env.example .env
 ```
+Mở file `.env` và điền cấu hình (Ví dụ: Email gửi cảnh báo).
 
-Sua `.env` theo MySQL tren may:
+---
 
-```env
-SECRET_KEY=dev-secret-key-change-me
-DEBUG=True
-DB_NAME=crowd_monitor
-DB_USER=crowd_user
-DB_PASSWORD=Crowd@1234Local
-DB_HOST=localhost
-DB_PORT=3306
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your@gmail.com
-EMAIL_HOST_PASSWORD=your-app-password
-YOLO_MODEL_PATH=yolov8n.pt
-YOLO_CONFIDENCE=0.5
-```
+## 3. CÁCH 1: Chạy bằng Docker (🌟 Khuyên dùng - Nhanh nhất)
+Đóng gói Docker giúp bạn bỏ qua các bước cài đặt Python, MySQL và các thư viện phức tạp. Hệ thống sẽ tự động cấu hình Database, chạy Migration và tạo dữ liệu mẫu.
 
-Neu ban dung MySQL khac cong mac dinh, doi `DB_PORT` cho dung.
+### Yêu cầu:
+- Đã cài đặt **Docker Desktop** trên máy.
 
-## 5. Chay database migration va tao du lieu mau
+### Các bước chạy:
+1. Mở Terminal / PowerShell tại thư mục `crowd_monitor`.
+2. Khởi chạy hệ thống bằng 1 lệnh duy nhất:
+   ```powershell
+   docker compose up -d --build
+   ```
+3. Đợi khoảng 1-2 phút cho lần chạy đầu tiên. Kiểm tra trạng thái hệ thống:
+   ```powershell
+   docker compose ps
+   ```
+   *(Đảm bảo cả 3 container: `web`, `db`, `nginx` đều đang có trạng thái Up)*
+4. Mở trình duyệt và truy cập: **http://localhost**
+   *(Lưu ý: Chạy bằng Docker thì không cần thêm port `:8000`)*
 
-```powershell
-python manage.py migrate
-python manage.py seed_data
-```
+### Lệnh Docker hữu ích:
+- Xem log để biết tình trạng hệ thống: `docker compose logs -f web`
+- Dừng hệ thống: `docker compose down`
+- Dừng và Xóa toàn bộ dữ liệu (Reset hệ thống): `docker compose down -v`
 
-Lenh `seed_data` se tao:
+---
 
-- Tai khoan admin mac dinh
-- Cau hinh alert mac dinh
-- 2 camera mau
+## 4. CÁCH 2: Chạy trực tiếp (Local - Dành cho phát triển)
+Nếu bạn muốn lập trình và sửa code trực tiếp trên máy, hãy dùng cách này.
 
-Tai khoan dang nhap:
+### Chuẩn bị môi trường:
+1. Tạo virtual environment (yêu cầu Python 3.10 - 3.12):
+   ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\activate
+   ```
+2. Cài đặt thư viện:
+   ```powershell
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
 
-```text
-Username: admin
-Password: Admin@1234
-```
+### Cấu hình MySQL Local:
+1. Bạn phải tự tạo Database trên máy của bạn:
+   ```sql
+   CREATE DATABASE crowd_monitor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. Mở file `.env` vừa copy ở Bước 2, sửa lại thông tin Database cho khớp với máy của bạn. Chú ý: **Đổi `DB_HOST=db` thành `DB_HOST=localhost`**.
 
-## 6. Chay server
+### Khởi chạy hệ thống:
+1. Chạy migration và tạo dữ liệu mẫu (chỉ làm 1 lần):
+   ```powershell
+   python manage.py migrate
+   python manage.py seed_data
+   ```
+2. Khởi chạy server:
+   ```powershell
+   python manage.py runserver
+   ```
+3. Mở trình duyệt và truy cập: **http://127.0.0.1:8000**
 
-```powershell
-python manage.py runserver
-```
+---
 
-Mo trinh duyet:
+## 5. Tài khoản Đăng nhập Mẫu
+Sau khi hệ thống (Docker hoặc Local) chạy lệnh `seed_data` thành công, bạn có thể đăng nhập bằng:
+- **Username:** `admin`
+- **Password:** `Admin@1234`
 
-```text
-http://127.0.0.1:8000/accounts/login/
-```
+(Hệ thống có 3 Role: ADMIN, OPERATOR, VIEWER. Admin có toàn quyền).
 
-Sau khi dang nhap, he thong chuyen ve:
+---
 
-```text
-http://127.0.0.1:8000/dashboard/
-```
+## 6. Hướng dẫn sử dụng Camera (Realtime Detection)
+- **Nếu chạy Docker:** Docker KHÔNG thể truy cập trực tiếp vào Webcam USB (nguồn `0`) của máy tính.
+- **Cách Test Realtime:** 
+  1. Tải app **IP Webcam** trên điện thoại (đảm bảo điện thoại chung Wifi với máy tính).
+  2. Bật app, lấy đường link (Ví dụ: `http://192.168.1.5:8080/video`).
+  3. Vào web > phần quản lý **Cameras** > Chỉnh sửa Camera.
+  4. Đổi **Source Type** thành **File**, và dán đường link trên vào ô **Source URL**. 
+  5. Bấm Lưu và sang trang Realtime để sử dụng.
 
-## 7. Cac trang chinh
+---
 
-- `/accounts/login/` dang nhap
-- `/dashboard/` dashboard thong ke
-- `/detection/image/` phat hien tu anh
-- `/detection/video/` phat hien tu video
-- `/detection/realtime/` phat hien realtime tu webcam/RTSP
-- `/detection/logs/` lich su phat hien
-- `/reports/` bao cao va export CSV
-- `/cameras/` quan ly camera, chi admin
-- `/alerts/config/` cau hinh canh bao, chi admin
-- `/accounts/users/` quan ly user/role, chi admin
+## 7. Cấu hình Email Alert (Cảnh báo đám đông)
+Để hệ thống tự động gửi email khi mật độ đám đông ở mức HIGH, bạn cần cấu hình SMTP trong `.env` bằng App Password của Gmail.
+1. Tạo Mật khẩu ứng dụng (App Password) trong cài đặt bảo mật của Google.
+2. Sửa file `.env`:
+   ```env
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_HOST_USER=email_cua_ban@gmail.com
+   EMAIL_HOST_PASSWORD=mat_khau_ung_dung_16_ki_tu
+   ```
+3. Nếu dùng Docker, hãy khởi động lại container: `docker compose up -d`
+4. Vào web mục **`/alerts/config/`** để điền Email người nhận cảnh báo.
 
-## 8. Phan quyen
+---
 
-He thong co 3 role:
+## 8. Lỗi thường gặp
+### Lỗi khi chạy Docker:
+- **Port 80 hoặc 3306 đã bị chiếm dụng:** Tắt các ứng dụng web server cục bộ (như XAMPP, WAMP) hoặc Skype đi.
+- **Mở Realtime camera bị xoay tròn không lên hình:** Kiểm tra lại Camera URL xem đã nhập đúng IP của điện thoại hay chưa, hoặc điện thoại có đang chung Wifi với máy tính không.
 
-| Role | Quyen |
-|---|---|
-| ADMIN | Toan quyen: users, cameras, detection, dashboard, reports, alert config |
-| OPERATOR | Chay detection, xem dashboard/logs/reports |
-| VIEWER | Chi xem dashboard, logs va reports |
-
-## 9. Ghi chu ve YOLOv8
-
-Mac dinh project dung model:
-
-```text
-yolov8n.pt
-```
-
-Lan dau chay detection, `ultralytics` co the tu tai model neu may co internet. Neu muon dung model local, tai file `.pt` ve va cap nhat:
-
-```env
-YOLO_MODEL_PATH=duong_dan_den_model.pt
-```
-
-He thong chi detect class `person`, khong co face recognition, khong tracking danh tinh.
-
-## 10. Cau hinh email alert
-
-Neu dung Gmail, can tao App Password, khong dung password dang nhap Gmail thong thuong.
-
-Trong `.env`:
-
-```env
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your@gmail.com
-EMAIL_HOST_PASSWORD=your-app-password
-```
-
-Sau do vao:
-
-```text
-/alerts/config/
-```
-
-de cau hinh email nhan canh bao va nguong LOW/MEDIUM/HIGH.
-
-## 11. Loi thuong gap
-
-### Loi MySQL access denied
-
-Kiem tra lai `.env`:
-
-```env
-DB_USER=
-DB_PASSWORD=
-DB_HOST=
-DB_PORT=
-```
-
-Thu dang nhap bang MySQL client:
-
-```powershell
-mysql -u crowd_user -p -h localhost -P 3306
-```
-
-### Loi chua tao database
-
-Tao database:
-
-```sql
-CREATE DATABASE crowd_monitor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-### Loi khong co `mysqlclient`
-
-Hay dam bao dang dung Python trong `.venv`, sau do cai lai:
-
-```powershell
-.\.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### Port 8000 da duoc su dung
-
-Chay port khac:
-
-```powershell
-python manage.py runserver 127.0.0.1:8001
-```
-
-### Webcam khong mo duoc
-
-- Kiem tra camera khong bi app khac chiem.
-- Thu source URL la `0` cho webcam mac dinh.
-- Vao `/cameras/` va bam test camera.
-
-## 12. Lenh nhanh de chay lai tu dau
-
-```powershell
-cd ProjectDesign-Architechture\crowd_monitor
-.\.venv\Scripts\activate
-python manage.py migrate
-python manage.py seed_data
-python manage.py runserver
-```
-
-Mo:
-
-```text
-http://127.0.0.1:8000/accounts/login/
-```
-
-Dang nhap:
-
-```text
-admin / Admin@1234
-```
+### Lỗi khi chạy Local:
+- **Lỗi MySQL access denied:** Kiểm tra lại thông tin `DB_USER` và `DB_PASSWORD` trong file `.env`.
+- **Lỗi không cài được `mysqlclient`:** Đảm bảo bạn đang cài trong `.venv` và đã cài Build Tools cho C++ trên Windows.

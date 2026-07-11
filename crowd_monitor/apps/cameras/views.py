@@ -64,9 +64,9 @@ def camera_test(request, camera_id):
     executor = ThreadPoolExecutor(max_workers=1)
     future = executor.submit(_open_camera, camera)
     try:
-        ok, message = future.result(timeout=5)
+        ok, message = future.result(timeout=15)
     except TimeoutError:
-        ok, message = False, "Camera test timed out after 5 seconds."
+        ok, message = False, "Camera test timed out after 15 seconds."
     except Exception as exc:
         logger.exception("Camera test failed for camera %s.", camera_id)
         ok, message = False, str(exc)
